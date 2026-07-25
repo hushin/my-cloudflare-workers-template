@@ -21,6 +21,11 @@ export default defineConfig({
         name: 'my-cloudflare-workers-template-db',
         id: '00000000-0000-0000-0000-000000000000',
       }),
+      // 秘密ではないので bindings.text() で置く。実際のデプロイ先のドメインに書き換える
+      BETTER_AUTH_URL: bindings.text('https://my-cloudflare-workers-template.workers.dev'),
+      BETTER_AUTH_SECRET: bindings.secret(),
+      GITHUB_CLIENT_ID: bindings.secret(),
+      GITHUB_CLIENT_SECRET: bindings.secret(),
     },
   },
 });
