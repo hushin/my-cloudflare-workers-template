@@ -1,20 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react';
 import { expect } from 'storybook/test';
 import { Header } from './Header';
+import { refetchSession, sessionHandlers } from './Header.mock';
 
 const meta = {
   component: Header,
-  // header は実アプリで sticky + 全幅（RootLayout の直下）。padded レイアウトだと 16px の
-  // 余白が付いて sticky な header が viewport 幅にならないので、fullscreen で描く。
-  parameters: {
-    layout: 'fullscreen',
-  },
+  // story ごとにセッションを再取得させる（詳細は Header.mock.ts）
+  loaders: [refetchSession],
 } satisfies Meta<typeof Header>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+export const SignedOut: Story = {
+  parameters: { msw: { handlers: sessionHandlers.signedOut } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'My App' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'ホーム' })).toHaveAttribute('href', '/');
@@ -22,5 +21,17 @@ export const Default: Story = {
       'href',
       '/example-todo',
     );
+    await expect(await canvas.findByRole('link', { name: 'サインイン' })).toHaveAttribute(
+      'href',
+      '/sign-in',
+    );
+  },
+};
+
+export const SignedIn: Story = {
+  parameters: { msw: { handlers: sessionHandlers.signedIn } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('テスト ユーザー')).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'サインアウト' })).toBeEnabled();
   },
 };
