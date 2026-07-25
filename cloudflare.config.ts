@@ -1,4 +1,4 @@
-import { defineConfig } from 'cf/config';
+import { bindings, defineConfig } from 'cf/config';
 
 export default defineConfig({
   worker: {
@@ -15,6 +15,12 @@ export default defineConfig({
     assets: {
       notFoundHandling: 'single-page-application',
       runWorkerFirst: ['/api/*'],
+    },
+    env: {
+      DB: bindings.d1({
+        name: 'my-cloudflare-workers-template-db',
+        id: '00000000-0000-0000-0000-000000000000',
+      }),
     },
   },
 });
