@@ -67,7 +67,7 @@
     "skills": "1.8.1",
     "steiger": "^0.10.0",
     "storybook": "^10.6.8",
-    "tailwind-merge": "^3.7.0",
+    "tailwind-merge": "^3.7.1",
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "5.9.3",
