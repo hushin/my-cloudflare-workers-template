@@ -1,0 +1,231 @@
+name: Security Dependencies Update
+
+on:
+  schedule:
+    # 毎週火曜 09:00 JST (00:00 UTC)
+    - cron: '0 0 * * 2'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: security-deps-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      # mise が解決した Node（.node-version）と pnpm（mise.toml）のバージョンをそのまま使う
+      - name: Setup mise
+        uses: jdx/mise-action@v5.4.0
+
+      - name: Resolve pnpm store path
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Audit before update
+        id: audit_before
+        run: |
+          set -euo pipefail
+          set +e
+          pnpm audit --json > /tmp/audit-before.json
+          AUDIT_EXIT=$?
+          set -e
+
+          COUNT=$(node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync("/tmp/audit-before.json", "utf8"));
+            if (!data || typeof data.advisories !== "object" || data.advisories === null) {
+              console.error("Unexpected pnpm audit JSON output");
+              process.exit(1);
+            }
+            console.log(Object.keys(data.advisories).length);
+          ')
+          echo "Before advisories: $COUNT (exit=$AUDIT_EXIT)"
+          if [ "$COUNT" -gt 0 ]; then
+            echo "has_vulns=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_vulns=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Step 1 - Update dependencies within semver ranges
+        if: steps.audit_before.outputs.has_vulns == 'true'
+        run: |
+          set -euo pipefail
+          pnpm update
+          cp pnpm-workspace.yaml /tmp/pnpm-workspace.yaml.step1
+          cp pnpm-lock.yaml /tmp/pnpm-lock.yaml.step1
+
+      - name: Step 2 - Apply same-major overrides for remaining advisories
+        id: overrides
+        if: steps.audit_before.outputs.has_vulns == 'true'
+        run: |
+          set -euo pipefail
+          pnpm audit --json > /tmp/audit-step1.json || true
+
+          node --experimental-strip-types .github/scripts/security-deps.ts \
+            apply-overrides \
+            /tmp/audit-step1.json \
+            /tmp/overrides-result.json \
+            pnpm-workspace.yaml
+
+          APPLIED_COUNT=$(node -e '
+            const fs = require("node:fs");
+            const result = JSON.parse(fs.readFileSync("/tmp/overrides-result.json", "utf8"));
+            console.log(result.applied.length);
+          ')
+          echo "Applied overrides: $APPLIED_COUNT"
+
+          OVERRIDE_INSTALL_FAILED=false
+          if [ "$APPLIED_COUNT" -gt 0 ]; then
+            if ! pnpm install --no-frozen-lockfile; then
+              echo "::warning::pnpm install failed after applying overrides; rolling back to Step 1 state."
+              OVERRIDE_INSTALL_FAILED=true
+              cp /tmp/pnpm-workspace.yaml.step1 pnpm-workspace.yaml
+              cp /tmp/pnpm-lock.yaml.step1 pnpm-lock.yaml
+              pnpm install --frozen-lockfile
+            fi
+          fi
+
+          echo "install_failed=$OVERRIDE_INSTALL_FAILED" >> "$GITHUB_OUTPUT"
+
+      - name: Format pnpm-workspace.yaml and detect changes
+        id: changes
+        if: steps.audit_before.outputs.has_vulns == 'true'
+        run: |
+          set -euo pipefail
+          pnpm exec oxfmt pnpm-workspace.yaml
+          if git diff --quiet -- package.json pnpm-workspace.yaml pnpm-lock.yaml; then
+            echo "No dependency changes detected."
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Dependency changes detected."
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Audit after update
+        if: steps.changes.outputs.has_changes == 'true'
+        run: |
+          set -euo pipefail
+          pnpm audit --json > /tmp/audit-after.json || true
+
+      # GITHUB_TOKEN で作成する PR は既存 ci.yml を発火しないため、
+      # ここで CI 相当のチェックを実行する
+      - name: CI check - Install dependencies (frozen)
+        id: check_install
+        if: steps.changes.outputs.has_changes == 'true'
+        continue-on-error: true
+        run: pnpm install --frozen-lockfile
+
+      - name: CI check - Lint, format, build & deploy dry-run
+        id: check_lint_build
+        if: steps.changes.outputs.has_changes == 'true'
+        continue-on-error: true
+        run: pnpm check
+
+      - name: CI check - Install Playwright browsers
+        id: check_playwright
+        if: steps.changes.outputs.has_changes == 'true'
+        continue-on-error: true
+        run: pnpm exec playwright install --only-shell chromium
+
+      - name: CI check - Run tests
+        id: check_test
+        if: steps.changes.outputs.has_changes == 'true'
+        continue-on-error: true
+        run: pnpm test
+
+      - name: Summarize CI checks
+        id: ci_summary
+        if: steps.changes.outputs.has_changes == 'true'
+        env:
+          OUTCOME_INSTALL: ${{ steps.check_install.outcome }}
+          OUTCOME_CHECK: ${{ steps.check_lint_build.outcome }}
+          OUTCOME_PLAYWRIGHT: ${{ steps.check_playwright.outcome }}
+          OUTCOME_TEST: ${{ steps.check_test.outcome }}
+        run: |
+          set -euo pipefail
+          if [ "$OUTCOME_INSTALL" = "success" ] \
+            && [ "$OUTCOME_CHECK" = "success" ] \
+            && [ "$OUTCOME_PLAYWRIGHT" = "success" ] \
+            && [ "$OUTCOME_TEST" = "success" ]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::One or more CI checks failed; PR will be created/kept as draft."
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit, push, and create or update PR
+        if: steps.changes.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHECKS_PASSED: ${{ steps.ci_summary.outputs.passed }}
+          OVERRIDE_INSTALL_FAILED: ${{ steps.overrides.outputs.install_failed }}
+        run: |
+          set -euo pipefail
+          BRANCH="chore/security-deps-update"
+          PR_TITLE="chore(deps): fix transitive security advisories"
+
+          node --experimental-strip-types .github/scripts/security-deps.ts \
+            render-pr-body \
+            /tmp/audit-before.json \
+            /tmp/audit-after.json \
+            /tmp/overrides-result.json \
+            "$CHECKS_PASSED" \
+            "$OVERRIDE_INSTALL_FAILED" \
+            > /tmp/pr-body.md
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add package.json pnpm-workspace.yaml pnpm-lock.yaml
+          git commit -m "$PR_TITLE"
+          git push --force origin "$BRANCH"
+
+          EXISTING_LINE=$(gh pr list \
+            --head "$BRANCH" \
+            --state open \
+            --json number,isDraft \
+            --jq 'if length > 0 then "\(.[0].number)\t\(.[0].isDraft)" else "" end')
+
+          if [ -n "$EXISTING_LINE" ]; then
+            IFS=$'\t' read -r PR_NUMBER IS_DRAFT <<< "$EXISTING_LINE"
+            gh pr edit "$PR_NUMBER" --title "$PR_TITLE" --body-file /tmp/pr-body.md
+            if [ "$CHECKS_PASSED" = "true" ] && [ "$IS_DRAFT" = "true" ]; then
+              gh pr ready "$PR_NUMBER"
+            fi
+          else
+            if [ "$CHECKS_PASSED" = "true" ]; then
+              gh pr create \
+                --base main \
+                --head "$BRANCH" \
+                --title "$PR_TITLE" \
+                --body-file /tmp/pr-body.md
+            else
+              gh pr create \
+                --base main \
+                --head "$BRANCH" \
+                --title "$PR_TITLE" \
+                --body-file /tmp/pr-body.md \
+                --draft
+            fi
+          fi

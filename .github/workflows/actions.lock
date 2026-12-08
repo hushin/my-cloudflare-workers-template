@@ -8,6 +8,10 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.4.0'
     '.github/workflows/dependabot-auto-merge.yml': []
+    '.github/workflows/security-deps-update.yml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'jdx/mise-action@v5.4.0'
 dependencies:
     'actions/cache@v6.1.0':
         ref: 'v6.1.0'
