@@ -1,8 +1,8 @@
 import { defineConfig } from 'drizzle-kit';
 
 /**
- * migration の出力先 `out` は wrangler.json の `d1_databases[].migrations_dir` と
- * 一致させる。ここがズレると drizzle-kit が作った SQL を wrangler が適用しない。
+ * migration の出力先 `out` は `cf d1 migrations apply --dir` の指定先と
+ * 一致させる。ここがズレると drizzle-kit が作った SQL を `cf` が適用しない。
  *
  * `drizzle-kit generate`（migration の生成）だけなら認証情報は不要。
  * `drizzle-kit studio` / `push` でリモートの D1 を直接触りたい場合のみ、

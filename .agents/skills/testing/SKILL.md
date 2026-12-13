@@ -72,7 +72,7 @@ export default defineConfig({
       {
         extends: true,
         // workerd と D1 を用意するのはこの project だけ
-        plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.json' } })],
+        plugins: [cloudflareTest({ config: true })],
         test: {
           name: 'worker',
           globals: true,

@@ -2,7 +2,7 @@
   "extends": "./tsconfig.worker.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
-    "types": ["./worker-configuration.d.ts", "vitest/globals", "@cloudflare/vitest-plugin/types"]
+    "types": ["vitest/globals", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["src/worker/**/*.test.ts"]
+  "include": ["src/worker/**/*.test.ts", ".cloudflare/types"]
 }

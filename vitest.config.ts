@@ -64,9 +64,7 @@ export default defineConfig({
         // 起動コストが乗るので、unit と分けている。
         plugins: [
           cloudflareTest({
-            wrangler: {
-              configPath: './wrangler.json',
-            },
+            config: true,
           }),
         ],
         test: {

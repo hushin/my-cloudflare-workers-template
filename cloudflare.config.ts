@@ -1,0 +1,20 @@
+import { defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'my-cloudflare-workers-template',
+    // `with { type: 'cf-worker' }` で import すると `Env`（.cloudflare/types）経由で
+    // `src/worker/index.ts` と循環参照になり Hono の型推論（AppType）が壊れるため文字列パスで指定する。
+    // 文字列パスでも `worker.env` からの `Env` 型推論は効く。
+    entrypoint: './src/worker/index.ts',
+    compatibilityDate: '2026-08-04',
+    compatibilityFlags: ['nodejs_compat'],
+    observability: {
+      enabled: true,
+    },
+    assets: {
+      notFoundHandling: 'single-page-application',
+      runWorkerFirst: ['/api/*'],
+    },
+  },
+});

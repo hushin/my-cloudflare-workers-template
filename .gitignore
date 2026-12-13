@@ -191,8 +191,8 @@ dist
 
 # End of https://www.toptal.com/developers/gitignore/api/macos,node,git
 
-### Wrangler ###
-.wrangler/
+### Cloudflare ###
+.cloudflare/
 .env*
 !.env.example
 .dev.vars*
