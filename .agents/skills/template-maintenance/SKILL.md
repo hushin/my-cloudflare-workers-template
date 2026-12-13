@@ -135,7 +135,7 @@ ruleset を変えるときは `.github/rulesets/main.json` を編集してスク
 
 置換:
 
-- `package.json` の `name` / `description`、`wrangler.json` の `name`、`index.html` の `<title>`
+- `package.json` の `name` / `description`、`cloudflare.config.ts` の `worker.name`、`index.html` の `<title>`
 - `AGENTS.md` / `README.md` のタイトルと概要（TODO コメントを消す）
 - `src/react-app/pages/home/ui/HomePage.tsx` のテンプレート紹介文
 

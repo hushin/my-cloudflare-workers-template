@@ -20,7 +20,7 @@ Dependabot と外部スキル（`skills-lock.json`）はテンプレート本体
 | データ取得     | TanStack Query                                                                          |
 | バックエンド   | Hono 4（Workers 上で動作）, zod, @hono/zod-validator                                    |
 | ビルドツール   | Vite 8, @cloudflare/vite-plugin, @tanstack/router-plugin                                |
-| デプロイ       | Wrangler 4, Cloudflare Workers                                                          |
+| デプロイ       | Cloudflare CLI (`cf`), Cloudflare Workers                                               |
 | Lint / Format  | oxlint, oxfmt, steiger（FSD 構造）, dependency-cruiser（依存の向き）                    |
 | UI カタログ    | Storybook 10（@storybook/tanstack-react）, MSW                                          |
 | テスト         | Vitest, @cloudflare/vitest-plugin, @storybook/addon-vitest（browser mode / Playwright） |
@@ -50,7 +50,7 @@ Dependabot と外部スキル（`skills-lock.json`）はテンプレート本体
 ├── .agents/skills/        # skill（外部スキルは skills-lock.json から復元。.claude/skills はここへの symlink）
 ├── src/
 │   ├── worker/            # Hono Worker（API routes）
-│   │   ├── index.ts       # Workers entrypoint（wrangler.json の main）
+│   │   ├── index.ts       # Workers entrypoint（cloudflare.config.ts の worker.entrypoint）
 │   │   ├── routes/        # Hono route（method chain）
 │   │   └── repositories/  # データアクセス（add-d1-drizzle 適用後）
 │   ├── react-app/         # React SPA（Feature-Sliced Design）
@@ -62,9 +62,9 @@ Dependabot と外部スキル（`skills-lock.json`）はテンプレート本体
 │   └── shared/            # worker / react-app 共通コード
 │       └── schemas/       # zod スキーマ
 ├── public/                # 静的アセット
-├── dist/                  # ビルド出力
+├── .cloudflare/           # Build Output（output/v1）と生成型（types/index.d.ts）（gitignore）
 ├── docs/                  # ドキュメント
-├── wrangler.json          # Wrangler 設定
+├── cloudflare.config.ts   # Cloudflare Workers 設定
 ├── vite.config.ts
 ├── vitest.config.ts       # unit / worker / storybook の 3 プロジェクト構成
 ├── steiger.config.ts      # FSD の構造 lint
@@ -86,7 +86,7 @@ story（`*.stories.tsx`）と MSW モック（`*.mock.ts`）は対象ファイ�
 ```bash
 # 環境セットアップ
 mise install          # .node-version（Node）と mise.toml（pnpm など）の版を揃える
-mise run setup        # pnpm install + 外部スキル復元 + Playwright + lefthook install
+mise run setup        # pnpm install + 型生成 + 外部スキル復元 + Playwright + lefthook install
 
 # 開発
 pnpm dev              # 開発サーバー起動（localhost:5173）
@@ -112,8 +112,8 @@ pnpm storybook        # Storybook UI（localhost:6006）
 pnpm build-storybook  # Storybook の静的ビルド
 
 # その他
-pnpm cf-typegen       # Wrangler の型定義を再生成
-npx wrangler tail     # Workers のリアルタイムログ
+pnpm cf-typegen                                         # Cloudflare の型定義（.cloudflare/types）を再生成
+pnpm exec cf observability tail --worker <worker-name>  # Workers のリアルタイムログ
 ```
 
 ## テスト

@@ -22,7 +22,7 @@ description: Use when this app needs user authentication — adds Better Auth wi
 pnpm add better-auth
 ```
 
-`nodejs_compat`（better-auth の `AsyncLocalStorage` に必要）は `wrangler.json` に設定済みなので
+`nodejs_compat`（better-auth の `AsyncLocalStorage` に必要）は `cloudflare.config.ts` に設定済みなので
 追加作業は不要。
 
 ### 2. auth 設定を配置
@@ -151,28 +151,28 @@ Authorization callback URL に以下を登録する。
 - ローカル: `http://localhost:5173/api/auth/callback/github`
 - 本番: `https://<your-worker-domain>/api/auth/callback/github`
 
-本番のシークレットは `wrangler secret put` で入れる。
+本番のシークレットは `cf workers secrets update` で入れる（`cloudflare.config.ts` があるディレクトリでは `--worker` を省略できる）。
 
 ```bash
-pnpm wrangler secret put BETTER_AUTH_SECRET
-pnpm wrangler secret put GITHUB_CLIENT_ID
-pnpm wrangler secret put GITHUB_CLIENT_SECRET
+pnpm exec cf workers secrets update BETTER_AUTH_SECRET
+pnpm exec cf workers secrets update GITHUB_CLIENT_ID
+pnpm exec cf workers secrets update GITHUB_CLIENT_SECRET
 ```
 
-`BETTER_AUTH_URL` は秘密ではないので `wrangler.json` の `vars` に本番 URL を書く（**必須**）。
+`cloudflare.config.ts` の `worker.env` に、`BETTER_AUTH_URL`（秘密ではない本番 URL）とシークレット 3 本を宣言する（**必須**）。
 
-```jsonc
-"vars": { "BETTER_AUTH_URL": "https://<your-worker-domain>" }
+```ts
+env: {
+  // ...DB など既存の binding
+  BETTER_AUTH_URL: bindings.text('https://<your-worker-domain>'),
+  BETTER_AUTH_SECRET: bindings.secret(),
+  GITHUB_CLIENT_ID: bindings.secret(),
+  GITHUB_CLIENT_SECRET: bindings.secret(),
+},
 ```
 
-最後に `pnpm cf-typegen` を実行して `Env` にこれらの変数を反映させる。
-
-**`cf-typegen` は必ず `.dev.vars` が揃った状態で実行する。** `wrangler types` は `wrangler.json` の
-`vars` だけでなく `.dev.vars` からも `Env` を組み立てる。つまりシークレット 3 本は `.dev.vars`
-経由でしか `Env` に載らないので、`.dev.vars` の無い環境（clone 直後・CI）で `cf-typegen` すると
-3 本が黙って `Env` から消え、コミット済みの `worker-configuration.d.ts` を壊す
-（`auth/index.ts` が型エラーになり `pnpm check` が落ちる）。`BETTER_AUTH_URL` を `vars` に置くのが
-必須なのも同じ理由（`vars` にあれば `.dev.vars` の有無に左右されない）。
+`bindings.secret()` で宣言しておけば、`cf workers types`（`pnpm cf-typegen`）が `.dev.vars` の有無に左右されず `Env` にシークレットの型を含めてくれる（clone 直後や CI でも型が壊れない）。
+最後に `pnpm cf-typegen` を実行して `Env` に反映させる。
 
 ### 8. vitest のモジュール解決を確認する
 

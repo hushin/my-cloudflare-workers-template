@@ -12,29 +12,29 @@ shadcn/ui（base UI）+ Tailwind v4 / zod / Vitest + Storybook 10 / oxlint + oxf
 - パッケージマネージャは pnpm（Node 26 は `.node-version`、pnpm 12 は mise で固定）
 - Node の版は `.node-version` にだけ書く（mise は `mise.toml` の `[settings]` で `.node-version` を読む。Cloudflare Workers Builds は `mise.toml` を読まないため）
 - 変更が一区切りしたら `pnpm check` と `pnpm test` を通す。型チェックは oxlint が兼ねるので `pnpm check` で型エラーまで見える
-- `worker-configuration.d.ts` は `pnpm cf-typegen` の生成物。手で編集しない
+- `.cloudflare/types/index.d.ts` は `cf` / Vite plugin の生成物（`.gitignore` 済み）。手で編集しない。型生成だけ走らせるなら `pnpm cf-typegen`
 - GitHub Actions の action は `uses:` にタグで書き、実行される commit は `.github/workflows/actions.lock` で固定する。action を足したり変えたりしたら `gh actions-lock`（`gh extension install github/gh-actions-lock`）で lockfile を更新する。手で編集しない。Dependabot の更新 PR は lockfile も一緒に更新する
 - コミットメッセージは Conventional Commits
-- シークレットは `.dev.vars` / `wrangler secret put`（コミットしない）。公開してよい設定は `wrangler.json` の `vars`
+- シークレットは `.dev.vars` / `pnpm exec cf workers secrets update`（コミットしない）。公開してよい設定は `cloudflare.config.ts` の `worker.env`（`bindings.text()` / `bindings.json()`）、シークレット宣言は `bindings.secret()`
 - 整形は oxfmt、lint の自動修正は `pnpm lint:fix` が行う（pre-commit の lefthook も同じものを走らせる）
 
 ## コマンド
 
 ```bash
-pnpm check       # 検証: lint（型チェック込み）+ fmt:check + vite build + deploy --dry-run
+pnpm check       # 検証: cf-typegen + lint（型チェック込み）+ fmt:check + cf build + deploy --prebuilt --dry-run
 pnpm test        # 検証: vitest run（unit + worker + storybook）
 pnpm lint        # lint だけ（oxlint + steiger + dependency-cruiser）
 pnpm fmt         # 整形（oxfmt）。lint の自動修正は pnpm lint:fix
 pnpm dev         # 開発サーバー（localhost:5173）
 pnpm storybook   # Storybook（localhost:6006）
-pnpm cf-typegen  # worker-configuration.d.ts を再生成
+pnpm cf-typegen  # .cloudflare/types/index.d.ts を再生成
 ```
 
 ## 構造
 
 ```
 src/
-├── worker/            # Hono。entrypoint は index.ts（wrangler.json の main）
+├── worker/            # Hono。entrypoint は index.ts（cloudflare.config.ts の worker.entrypoint）
 │   └── routes/        # 機能ごとの route。index.ts に .route() でマウント
 ├── react-app/         # React SPA（Feature-Sliced Design。構造は steiger が検査）
 │   ├── app/           # provider / router の初期化、layouts
@@ -80,6 +80,7 @@ src/
 - Hono の method chain を切ると RPC の型が失われる。route 定義も `.route()` でのマウントも繋げたまま書く
 - `src/react-app` 配下の `*.test.ts` は Node（`unit` project）で動く（`document` / `window` なし）。DOM が要るものは story にする
 - `routeTree.gen.ts` は自動生成だがコミット対象。手で編集しない
+- `cloudflare.config.ts` の `worker.entrypoint` は文字列パスで指定する（`with { type: 'cf-worker' }` で import すると `.cloudflare/types` 経由で `src/worker/index.ts` と循環参照になり、Hono の `AppType` 推論が壊れる）
 
 ## DB・認証（add-on）
 
@@ -87,11 +88,11 @@ main は DB なし・認証なしの最小構成。必要になったら手で�
 
 - Cloudflare D1 + Drizzle ORM → `add-d1-drizzle` skill（`src/worker/db/` と `src/worker/repositories/` が増える）
 - Better Auth（GitHub OAuth）→ `add-better-auth` skill（`add-d1-drizzle` の適用が前提）
-- 適用済みかは `src/worker/db/` と `wrangler.json` の `d1_databases` の有無で分かる
+- 適用済みかは `src/worker/db/` と `cloudflare.config.ts` の `bindings.d1(...)` の有無で分かる
 
 ## 外部スキル
 
-外部リポジトリ由来の skill（`cloudflare`, `wrangler`, `hono` など）は `skills-lock.json` に固定し、実体は `.agents/skills/` に復元する（`mise run setup` に含まれる）。
+外部リポジトリ由来の skill（`cloudflare`, `cf-cli`, `hono` など）は `skills-lock.json` に固定し、実体は `.agents/skills/` に復元する（`mise run setup` に含まれる）。
 
 - 追加 / 削除 / 更新 → `pnpm skills add <owner>/<repo> --skill <name> -a pi -y` / `pnpm skills remove <name> -y` / `pnpm skills update -p`
 - リポジトリが保守する skill を足したら、`.gitignore` の許可リストに `!/.agents/skills/<name>/` も足す

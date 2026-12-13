@@ -29,28 +29,31 @@ pnpm add -D drizzle-kit
 ### 2. D1 を作成して binding する
 
 ```bash
-pnpm wrangler d1 create <database-name>
+pnpm exec cf d1 create --name <database-name>
 ```
 
 これは **Cloudflare アカウントに実リソースを作る操作**なので、実行前にユーザーに確認する。
 
-出力された `database_id` を使って `wrangler.json` に追記する。
+出力された `uuid`（database ID）を使って `cloudflare.config.ts` の `worker.env` に追記する（`bindings` を `cf/config` から import する）。
 
-```jsonc
-"d1_databases": [
-  {
-    "binding": "DB",
-    "database_name": "<database-name>",
-    "database_id": "<出力された id>",
-    "migrations_dir": "drizzle"
-  }
-]
+```ts
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    // ...
+    env: {
+      DB: bindings.d1({
+        name: '<database-name>',
+        id: '<出力された uuid>',
+      }),
+    },
+  },
+});
 ```
 
-- `migrations_dir` は drizzle.config.ts の `out` と一致させる。ズレると drizzle-kit が生成した
-  SQL を wrangler が適用しない
 - 追記後に `pnpm cf-typegen` を実行して `Env` に `DB: D1Database` を反映させる
-  （`worker-configuration.d.ts` は生成物なので手編集しない。lint / fmt からは除外済み）
+  （`.cloudflare/types/index.d.ts` は生成物なので手編集しない。`.gitignore` / lint / fmt からは除外済み）
 
 ### 3. drizzle.config.ts を置く
 
@@ -59,7 +62,7 @@ pnpm wrangler d1 create <database-name>
 型チェックの対象に入れるため `tsconfig.node.json` の `include` に追加する。
 
 ```jsonc
-"include": ["vite.config.ts", "drizzle.config.ts"]
+"include": ["vite.config.ts", "cloudflare.config.ts", "drizzle.config.ts", ".github/scripts/**/*.ts"]
 ```
 
 ### 4. db / repository / route を配置
@@ -90,18 +93,20 @@ pnpm wrangler d1 create <database-name>
 
 ```jsonc
 "db:generate": "drizzle-kit generate",
-"db:migrate:local": "wrangler d1 migrations apply DB --local",
-"db:migrate": "wrangler d1 migrations apply DB --remote",
+"db:migrate:local": "cf d1 migrations apply <database-id> --dir drizzle --local",
+"db:migrate": "cf d1 migrations apply <database-id> --dir drizzle",
 "db:studio": "drizzle-kit studio"
 ```
 
-`db:migrate` / `db:studio` はリモートの D1 を直接触るので、実行前に内容を確認する。
+- `<database-id>` は `cf d1 create` で発行された database ID（UUID）を入れる。`cf` の D1 コマンドは binding 名ではなく database ID を取る
+- `--dir drizzle` は `drizzle.config.ts` の `out` と一致させる（既定値は `./migrations`）
+- `cf d1 migrations apply` は `--local` 無しだとリモート D1 を直接触るので、`db:migrate` / `db:studio` は実行前に内容を確認する
 
 ### 6. マイグレーションを生成して適用
 
 ```bash
 pnpm db:generate        # schema.ts の差分から drizzle/ に SQL を生成
-pnpm db:migrate:local   # ローカル（.wrangler 配下の SQLite）に適用
+pnpm db:migrate:local   # ローカル（.cloudflare/state 配下の SQLite）に適用
 ```
 
 `drizzle/` は **コミット対象**（`routeTree.gen.ts` と同じく生成物だが追跡する）。
@@ -109,7 +114,7 @@ pnpm db:migrate:local   # ローカル（.wrangler 配下の SQLite）に適用
 
 `drizzle/meta/*.json` は drizzle-kit のフォーマットで出力されるため、そのままだと `fmt:check` が
 落ちる。`.oxfmtrc.json` の `ignorePatterns` に `"drizzle/meta/*.json"` を **既存の配列へ追加**する
-（配列ごと置き換えないこと。`worker-configuration.d.ts` などの既存の除外が消える）。
+（配列ごと置き換えないこと。`.cloudflare` などの既存の除外が消える）。
 
 ### 7. vitest を D1 対応にする
 
@@ -138,7 +143,7 @@ export default defineConfig({
         extends: true,
         plugins: [
           cloudflareTest({
-            wrangler: { configPath: './wrangler.json' },
+            config: true,
             // 2. 読んだ migration をテスト用 Worker のバインディングとして渡す
             miniflare: {
               bindings: { TEST_MIGRATIONS: migrations },
@@ -234,8 +239,8 @@ pnpm exec vitest run --project worker  # D1 を使うテストが流れること
 
 ## ハマりどころ
 
-- **`migrations_dir` と `out` の不一致** — `wrangler d1 migrations apply` が「適用するものが無い」と
-  言うときはまずここを疑う
+- **`--dir` と `out` の不一致** — `cf d1 migrations apply` の `--dir` が `drizzle.config.ts` の
+  `out`（`./drizzle`）とズレていると「適用するものが無い」になる
 - **リモートとローカルは別物** — `--local` で作ったテーブルは本番には無い。デプロイ前に
   `pnpm db:migrate` を忘れない
 - **`D1Database.exec()` はアプリのクエリに使わない** — prepared statement を使わないため遅く、
