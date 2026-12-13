@@ -4,11 +4,11 @@
   "description": "A template for building a React application with Vite, Hono, and Cloudflare Workers",
   "type": "module",
   "scripts": {
-    "build": "tsc -b && vite build",
-    "cf-typegen": "wrangler types",
-    "check": "pnpm lint && pnpm fmt:check && vite build && wrangler deploy --dry-run",
-    "deploy": "pnpm run build && wrangler deploy",
-    "dev": "vite",
+    "build": "cf workers types && tsc -b && cf build",
+    "cf-typegen": "cf workers types",
+    "check": "cf workers types && pnpm lint && pnpm fmt:check && cf build && cf deploy --prebuilt --dry-run",
+    "deploy": "pnpm run build && cf deploy --prebuilt",
+    "dev": "cf dev",
     "lint": "oxlint && steiger ./src/react-app && depcruise src",
     "lint:fix": "oxlint --fix && steiger ./src/react-app --fix",
     "fmt": "oxfmt",
@@ -37,8 +37,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.70.2",
-    "@cloudflare/vitest-plugin": "^1.10.1",
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@feature-sliced/steiger-plugin": "^0.8.2",
     "@storybook/addon-a11y": "^10.6.9",
     "@storybook/addon-docs": "^10.6.9",
@@ -53,6 +53,7 @@
     "@vitejs/plugin-react": "6.3.0",
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
+    "cf": "1.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dependency-cruiser": "^18.9.0",
@@ -72,8 +73,7 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "5.9.3",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2",
-    "wrangler": "4.169.1"
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.3.4"
 }

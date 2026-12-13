@@ -39,7 +39,7 @@ updates:
           - '@tanstack/*'
       cloudflare:
         patterns:
-          - 'wrangler'
+          - 'cf'
           - '@cloudflare/*'
       tailwind:
         patterns:

@@ -3,8 +3,7 @@
   "ignorePatterns": [
     "dist",
     "node_modules",
-    ".wrangler",
-    "worker-configuration.d.ts",
+    ".cloudflare",
     "public",
     ".agents/skills/*/assets",
     ".claude/skills/*/assets",

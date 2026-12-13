@@ -70,7 +70,7 @@ export default {
     // npm への依存がグラフから落ち、「この層は特定のライブラリに依存しない」系のルールを
     // 足したときに素通りしてしまう
     doNotFollow: { path: 'node_modules' },
-    // 自動生成物と型定義だけのファイルは対象外
-    exclude: { path: '(routeTree\\.gen\\.ts|worker-configuration\\.d\\.ts)$' },
+    // 自動生成物は対象外
+    exclude: { path: 'routeTree\\.gen\\.ts$' },
   },
 };
