@@ -11,7 +11,7 @@ allowBuilds:
 overrides:
   # GHSA-g3hv-75wg-m249。@ts-morph/common が使う API は minimatch(path, pattern)
   # だけで 11 でも互換（親の指定は ^10.0.1）
-  minimatch: 11.0.7
+  minimatch: 11.0.10
   # GHSA-3g3m-2fjr-6pw4。0.9.1 で glob 依存が tinyglobby に置き換わり消える
   # （@storybook/react-vite の指定は ^0.7.0）
   '@joshwooding/vite-plugin-react-docgen-typescript': 0.9.1
