@@ -5,7 +5,7 @@
 [このアプリの概要説明]
 
 Cloudflare Workers / Hono 4 / React 19 + Vite 8 / TanStack Router・Form・Query /
-shadcn/ui（base UI）+ Tailwind v4 / zod / Vitest + Storybook 10 / oxlint + oxfmt
+shadcn/ui（base UI）+ Tailwind v4 / zod / Vitest + Storybook 11 / oxlint + oxfmt
 
 ## 作業のルール
 
