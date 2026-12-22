@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/tanstack-react';
+import preview from '../../../../../.storybook/preview';
 import { expect, waitFor } from 'storybook/test';
 import { ExampleTodoPage } from './ExampleTodoPage';
 import {
@@ -7,7 +7,7 @@ import {
   resetExampleTodos,
 } from './ExampleTodoPage.mock';
 
-const meta = {
+const meta = preview.meta({
   component: ExampleTodoPage,
   // 実アプリでは RootLayout の <main className="container mx-auto flex-1 px-4 py-10 sm:py-14">
   // の中に置かれる。padded レイアウトの 16px 余白で代用すると縦の余白や container の
@@ -33,20 +33,17 @@ const meta = {
       msw.use(...exampleTodoHandlers.success);
     },
   ],
-} satisfies Meta<typeof ExampleTodoPage>;
+});
 
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvas }) => {
     // リストの登場アニメーションが終わってから表示を確認する
     await waitFor(() => expect(canvas.getByText('Storybook を導入する')).toBeVisible());
     await waitFor(() => expect(canvas.getByText('MSW でデータをモックする')).toBeVisible());
   },
-};
+});
 
-export const Empty: Story = {
+export const Empty = meta.story({
   beforeEach: () => {
     resetExampleTodos([]);
   },
@@ -54,27 +51,27 @@ export const Empty: Story = {
     await expect(await canvas.findByText('タスクはまだありません')).toBeVisible();
     await expect(canvas.queryAllByRole('button', { name: '削除' })).toHaveLength(0);
   },
-};
+});
 
-export const Loading: Story = {
+export const Loading = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...exampleTodoHandlers.loading);
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('status', { name: '読み込み中' })).toBeVisible();
   },
-};
+});
 
-export const FetchError: Story = {
+export const FetchError = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...exampleTodoHandlers.error);
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('タスクを読み込めませんでした')).toBeVisible();
   },
-};
+});
 
-export const RetryAfterError: Story = {
+export const RetryAfterError = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...createErrorThenSuccessHandlers());
   },
@@ -85,9 +82,9 @@ export const RetryAfterError: Story = {
 
     await waitFor(() => expect(canvas.getByText('Storybook を導入する')).toBeVisible());
   },
-};
+});
 
-export const AddTodo: Story = {
+export const AddTodo = meta.story({
   play: async ({ canvas, userEvent }) => {
     await canvas.findByText('Storybook を導入する');
 
@@ -101,9 +98,9 @@ export const AddTodo: Story = {
     // 送信後にフォームがリセットされる
     await waitFor(() => expect(canvas.getByPlaceholderText('新しいタスクを入力')).toHaveValue(''));
   },
-};
+});
 
-export const AddTodoValidationError: Story = {
+export const AddTodoValidationError = meta.story({
   play: async ({ canvas, userEvent }) => {
     const input = await canvas.findByPlaceholderText('新しいタスクを入力');
 
@@ -115,9 +112,9 @@ export const AddTodoValidationError: Story = {
     await expect(await canvas.findByText('タスク名を入力してください')).toBeVisible();
     await expect(canvas.queryByText('Interaction test を書く')).not.toBeInTheDocument();
   },
-};
+});
 
-export const EditTodo: Story = {
+export const EditTodo = meta.story({
   play: async ({ canvas, userEvent }) => {
     await canvas.findByText('Storybook を導入する');
 
@@ -132,9 +129,9 @@ export const EditTodo: Story = {
     await waitFor(() => expect(canvas.getByText('Storybook のテストを書く')).toBeVisible());
     await expect(canvas.queryByText('Storybook を導入する')).not.toBeInTheDocument();
   },
-};
+});
 
-export const CancelEditTodo: Story = {
+export const CancelEditTodo = meta.story({
   play: async ({ canvas, userEvent }) => {
     await canvas.findByText('Storybook を導入する');
 
@@ -149,9 +146,9 @@ export const CancelEditTodo: Story = {
     await waitFor(() => expect(canvas.getByText('Storybook を導入する')).toBeVisible());
     await expect(canvas.queryByText('保存しない変更')).not.toBeInTheDocument();
   },
-};
+});
 
-export const DeleteTodo: Story = {
+export const DeleteTodo = meta.story({
   play: async ({ canvas, userEvent }) => {
     await canvas.findByText('Storybook を導入する');
 
@@ -161,4 +158,4 @@ export const DeleteTodo: Story = {
     await waitFor(() => expect(canvas.queryByText('Storybook を導入する')).not.toBeInTheDocument());
     await waitFor(() => expect(canvas.getByText('MSW でデータをモックする')).toBeVisible());
   },
-};
+});

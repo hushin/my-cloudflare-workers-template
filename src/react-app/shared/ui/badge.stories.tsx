@@ -1,23 +1,20 @@
-import type { Meta, StoryObj } from '@storybook/tanstack-react';
+import preview from '../../../../.storybook/preview';
 import { expect } from 'storybook/test';
 import { Badge } from './badge';
 
-const meta = {
+const meta = preview.meta({
   component: Badge,
   args: {
     children: 'Badge',
   },
-} satisfies Meta<typeof Badge>;
+});
 
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Badge')).toBeVisible();
   },
-};
+});
 
-export const Secondary: Story = { args: { variant: 'secondary' } };
-export const Destructive: Story = { args: { variant: 'destructive' } };
-export const Outline: Story = { args: { variant: 'outline' } };
+export const Secondary = meta.story({ args: { variant: 'secondary' } });
+export const Destructive = meta.story({ args: { variant: 'destructive' } });
+export const Outline = meta.story({ args: { variant: 'outline' } });
