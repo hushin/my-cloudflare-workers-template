@@ -159,16 +159,25 @@ pnpm exec cf workers secrets update GITHUB_CLIENT_ID
 pnpm exec cf workers secrets update GITHUB_CLIENT_SECRET
 ```
 
-`cloudflare.config.ts` の `worker.env` に、`BETTER_AUTH_URL`（秘密ではない本番 URL）とシークレット 3 本を宣言する（**必須**）。
+`cloudflare.config.ts` を `defineConfig(({ mode }) => ({ ... }))` に変更し、`worker.env` に `BETTER_AUTH_URL`（秘密ではないベース URL）とシークレット 3 本を宣言する（**必須**）。
+
+`cf` では `bindings.text()` は `.dev.vars` で上書きされないため、`BETTER_AUTH_URL` は `mode === 'development'`（`cf dev`）でローカル URL に切り替える。
 
 ```ts
-env: {
-  // ...DB など既存の binding
-  BETTER_AUTH_URL: bindings.text('https://<your-worker-domain>'),
-  BETTER_AUTH_SECRET: bindings.secret(),
-  GITHUB_CLIENT_ID: bindings.secret(),
-  GITHUB_CLIENT_SECRET: bindings.secret(),
-},
+export default defineConfig(({ mode }) => ({
+  worker: {
+    // ...
+    env: {
+      // ...DB など既存の binding
+      BETTER_AUTH_URL: bindings.text<string>(
+        mode === 'development' ? 'http://localhost:5173' : 'https://<your-worker-domain>',
+      ),
+      BETTER_AUTH_SECRET: bindings.secret(),
+      GITHUB_CLIENT_ID: bindings.secret(),
+      GITHUB_CLIENT_SECRET: bindings.secret(),
+    },
+  },
+}));
 ```
 
 `bindings.secret()` で宣言しておけば、`cf workers types`（`pnpm cf-typegen`）が `.dev.vars` の有無に左右されず `Env` にシークレットの型を含めてくれる（clone 直後や CI でも型が壊れない）。
@@ -267,6 +276,7 @@ const meta = { component: Header, loaders: [refetchSession] } satisfies Meta<typ
   `basePath` は両方 `/api/auth`。片方だけ変えると 404 になる
 - **callback URL の登録漏れ** — GitHub 側に本番 URL を登録し忘れると本番でだけログインが失敗する
 - **`.dev.vars` を作らずに `pnpm dev`** — `BETTER_AUTH_SECRET` が undefined でセッションが張れない
+- **`BETTER_AUTH_URL` を `.dev.vars` で上書きしようとする** — `cf` では `bindings.text()` は `.dev.vars` で上書きされない。手順 7 のとおり `cloudflare.config.ts` の `mode === 'development'` で切り替える
 - **plugin 追加後にスキーマ再生成を忘れる** — `options.ts` を変えたら手順 3 をやり直す
 - **`CardTitle` は heading ではない** — `shared/ui/card.tsx` の実体は `div`。
   `getByRole('heading')` で拾わせたいなら中に `<h1>` を置く（`SignInPage.tsx` がその形）

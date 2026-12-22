@@ -15,7 +15,7 @@ shadcn/ui（base UI）+ Tailwind v4 / zod / Vitest + Storybook 11 / oxlint + oxf
 - `.cloudflare/types/index.d.ts` は `cf` / Vite plugin の生成物（`.gitignore` 済み）。手で編集しない。型生成だけ走らせるなら `pnpm cf-typegen`
 - GitHub Actions の action は `uses:` にタグで書き、実行される commit は `.github/workflows/actions.lock` で固定する。action を足したり変えたりしたら `gh actions-lock`（`gh extension install github/gh-actions-lock`）で lockfile を更新する。手で編集しない。Dependabot の更新 PR は lockfile も一緒に更新する
 - コミットメッセージは Conventional Commits
-- シークレットは `.dev.vars` / `pnpm exec cf workers secrets update`（コミットしない）。公開してよい設定は `cloudflare.config.ts` の `worker.env`（`bindings.text()` / `bindings.json()`）、シークレット宣言は `bindings.secret()`
+- シークレットは `.dev.vars` / `pnpm exec cf workers secrets update`（コミットしない）。公開してよい設定は `cloudflare.config.ts` の `worker.env`（`bindings.text()` / `bindings.json()`）、シークレット宣言は `bindings.secret()`。ローカル開発だけで値を変えたい非秘匿設定は `defineConfig(({ mode }) => ...)` の `mode === 'development'` で切り替える
 - 整形は oxfmt、lint の自動修正は `pnpm lint:fix` が行う（pre-commit の lefthook も同じものを走らせる）
 
 ## コマンド
@@ -81,6 +81,7 @@ src/
 - `src/react-app` 配下の `*.test.ts` は Node（`unit` project）で動く（`document` / `window` なし）。DOM が要るものは story にする
 - `routeTree.gen.ts` は自動生成だがコミット対象。手で編集しない
 - `cloudflare.config.ts` の `worker.entrypoint` は文字列パスで指定する（`with { type: 'cf-worker' }` で import すると `.cloudflare/types` 経由で `src/worker/index.ts` と循環参照になり、Hono の `AppType` 推論が壊れる）
+- `cf`（`cloudflare.config.ts`）では `.dev.vars`（および `.env`）から Worker に読まれるのは `bindings.secret()` で宣言したキーだけ。`bindings.text()` / `bindings.json()` は `.dev.vars` で上書きされないため、ローカル専用の URL や開発用フラグは `defineConfig(({ mode }) => ...)` の `mode === 'development'` で切り替える（テストや `mode` 分岐で値を差し替える文字列 var はリテラル型に絞られないよう `bindings.text<string>(...)` を使う）
 
 ## DB・認証（add-on）
 
