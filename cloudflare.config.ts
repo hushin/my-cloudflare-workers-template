@@ -1,6 +1,6 @@
 import { bindings, defineConfig } from 'cf/config';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   worker: {
     name: 'my-cloudflare-workers-template',
     // `with { type: 'cf-worker' }` で import すると `Env`（.cloudflare/types）経由で
@@ -21,11 +21,16 @@ export default defineConfig({
         name: 'my-cloudflare-workers-template-db',
         id: '00000000-0000-0000-0000-000000000000',
       }),
-      // 秘密ではないので bindings.text() で置く。実際のデプロイ先のドメインに書き換える
-      BETTER_AUTH_URL: bindings.text('https://my-cloudflare-workers-template.workers.dev'),
+      // 秘密ではないので bindings.text() で置く。cf では .dev.vars で上書きできないため、
+      // cf dev (`mode === 'development'`) だけローカル URL に切り替える。本番はデプロイ先に書き換える
+      BETTER_AUTH_URL: bindings.text<string>(
+        mode === 'development'
+          ? 'http://localhost:5173'
+          : 'https://my-cloudflare-workers-template.workers.dev',
+      ),
       BETTER_AUTH_SECRET: bindings.secret(),
       GITHUB_CLIENT_ID: bindings.secret(),
       GITHUB_CLIENT_SECRET: bindings.secret(),
     },
   },
-});
+}));
