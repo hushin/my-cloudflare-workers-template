@@ -1,8 +1,7 @@
-import type { StorybookConfig } from '@storybook/tanstack-react';
+import { defineMain } from '@storybook/tanstack-react/node';
 import tailwindcss from '@tailwindcss/vite';
 import { msw } from 'msw/vite';
-
-const config: StorybookConfig = {
+export default defineMain({
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   addons: [
     '@storybook/addon-vitest',
@@ -23,5 +22,4 @@ const config: StorybookConfig = {
     viteConfig.plugins.push(msw({ mode: 'worker-only' }));
     return viteConfig;
   },
-};
-export default config;
+});

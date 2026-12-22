@@ -1,16 +1,18 @@
 /// <reference types="vite/client" />
-import { setupWorker } from 'msw/browser';
-import type { Preview } from '@storybook/tanstack-react';
-import React from 'react';
+import { definePreview } from '@storybook/tanstack-react';
+import addonA11y from '@storybook/addon-a11y';
+import addonDocs from '@storybook/addon-docs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { mswLoader } from 'msw-storybook-addon/csf3';
+import { setupWorker } from 'msw/browser';
+import addonMsw from 'msw-storybook-addon';
+import React from 'react';
 import { configure } from 'storybook/test';
 import '../src/react-app/index.css';
 
 // waitFor / findBy の待ち時間。遅い CI のマシンで既定の 1000ms を超えて落ちることがあるので、2000ms に延ばす
 configure({ asyncUtilTimeout: 2000 });
 
-const preview: Preview = {
+export default definePreview({
   // @storybook/tanstack-react が各 story を memory-backed な TanStack Router で
   // 自動的にラップしてくれるため、Router 側のデコレーターは不要。
   decorators: [
@@ -26,13 +28,6 @@ const preview: Preview = {
         </QueryClientProvider>
       );
     },
-  ],
-  loaders: [
-    mswLoader(async () => {
-      const worker = setupWorker();
-      await worker.start({ quiet: true, onUnhandledFrame: 'bypass' });
-      return worker;
-    }),
   ],
   parameters: {
     controls: {
@@ -54,6 +49,13 @@ const preview: Preview = {
       test: 'off',
     },
   },
-};
-
-export default preview;
+  addons: [
+    addonA11y(),
+    addonDocs(),
+    addonMsw(async () => {
+      const worker = setupWorker();
+      await worker.start({ quiet: true, onUnhandledFrame: 'bypass' });
+      return worker;
+    }),
+  ],
+});

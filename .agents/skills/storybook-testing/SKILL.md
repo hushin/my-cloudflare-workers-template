@@ -33,8 +33,8 @@ vitest browser mode（chromium）で実行する。Worker 側のテストは別�
 ## 構成と配置
 
 ```
-.storybook/main.ts        # framework: @storybook/tanstack-react, addons
-.storybook/preview.tsx    # QueryClientProvider decorator, mswLoader, a11y
+.storybook/main.ts        # defineMain: framework: @storybook/tanstack-react, addons
+.storybook/preview.tsx    # definePreview: QueryClientProvider decorator, addonMsw, a11y
 vitest.config.ts          # storybook プロジェクト（browser mode）
 src/react-app/**/xxx.tsx          # 対象
 src/react-app/**/xxx.stories.tsx  # story（隣に置く）
@@ -53,29 +53,26 @@ pnpm storybook     # Storybook UI（localhost:6006）で story を見ながら�
 ## story の基本形
 
 ```tsx
-import type { Meta, StoryObj } from '@storybook/tanstack-react';
-import { expect, waitFor } from 'storybook/test';
+import preview from '../../../../.storybook/preview';
+import { expect } from 'storybook/test';
 import { Button } from './button';
 
-const meta = {
+const meta = preview.meta({
   component: Button,
   args: { children: 'Click me' },
-} satisfies Meta<typeof Button>;
+});
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export const Default = meta.story();
 
-export const Default: Story = {};
-
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('button', { name: 'Click me' })).toBeDisabled();
   },
-};
+});
 ```
 
-- 型は `satisfies Meta<typeof X>` + `StoryObj<typeof meta>`（args が型付けされる）
+- CSF 4（Factories API）を使う。`.storybook/preview` から `preview` を import し、`preview.meta(...)` / `meta.story(...)` で定義する（`export default meta` や `satisfies Meta<typeof X>` / `StoryObj` は不要）
 - テストユーティリティは **`storybook/test`** から import する（`@testing-library/*` を直接入れない）
 - `canvas` / `userEvent` / `args` / `step` は play の引数から受け取る。`within(canvasElement)` や
   `userEvent.setup()` を自前で呼ばない
@@ -146,7 +143,7 @@ await expect(await canvas.findByText('done')).toBeVisible();
 
 ## API のモック（MSW）
 
-`.storybook/preview.tsx` で `mswLoader` を有効化済み。ハンドラは story の
+`.storybook/preview.tsx` の `definePreview({ addons: [..., addonMsw(...)] })` で MSW を有効化済み。ハンドラは story の
 `beforeEach` フックで `msw.use()` に渡して登録する（`parameters.msw` は
 msw-storybook-addon v3 で非推奨）。meta の `beforeEach` は全 story で実行され、
 story 側の `beforeEach` はその後に追加実行される。`use()` はハンドラを先頭に積むので、
@@ -175,7 +172,7 @@ state を持つなら **必ずリセット関数を export し、`beforeEach` �
 依存させない）。初期データを引数で差し替えられるようにしておくと Empty story も書ける。
 
 ```tsx
-const meta = {
+const meta = preview.meta({
   component: ExampleTodoPage,
   beforeEach: [
     () => {
@@ -185,20 +182,20 @@ const meta = {
       msw.use(...exampleTodoHandlers.success);
     },
   ],
-} satisfies Meta<typeof ExampleTodoPage>;
+});
 
-export const Empty: Story = {
+export const Empty = meta.story({
   beforeEach: () => {
     resetExampleTodos([]);
   },
-};
+});
 
 // ハンドラを差し替える story の例（use() は先頭に積まれるので同じパス・メソッドは上書きされる）
-export const FetchError: Story = {
+export const FetchError = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...exampleTodoHandlers.error);
   },
-};
+});
 ```
 
 `beforeEach` はクリーンアップ関数を返せる（例: `MockDate.set()` → `return () => MockDate.reset()`）。
@@ -210,17 +207,17 @@ props として渡すコールバックは `storybook/test` の `fn()` を args 
 spy にしてくれる（Actions パネルにも出る）。
 
 ```tsx
-const meta = {
+const meta = preview.meta({
   component: TodoItem,
   args: { onDelete: fn() },
-} satisfies Meta<typeof TodoItem>;
+});
 
-export const Delete: Story = {
+export const Delete = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Delete' }));
     await expect(args.onDelete).toHaveBeenCalledWith('todo-1');
   },
-};
+});
 ```
 
 ただし page レベルでは、コールバックが呼ばれたことより **その結果 UI がどうなったか** を検証する。

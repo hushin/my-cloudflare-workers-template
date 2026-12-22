@@ -1,26 +1,23 @@
-import type { Meta, StoryObj } from '@storybook/tanstack-react';
+import preview from '../../../../.storybook/preview';
 import { expect } from 'storybook/test';
 import { Separator } from './separator';
 
-const meta = {
+const meta = preview.meta({
   component: Separator,
-} satisfies Meta<typeof Separator>;
+});
 
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-export const Horizontal: Story = {
+export const Horizontal = meta.story({
   play: async ({ canvasElement }) => {
     const separator = canvasElement.querySelector('[data-slot="separator"]');
     await expect(separator).toHaveAttribute('data-orientation', 'horizontal');
   },
-};
+});
 
-export const Vertical: Story = {
+export const Vertical = meta.story({
   args: { orientation: 'vertical' },
   render: (args) => (
     <div className="flex h-8 items-center">
       <Separator {...args} />
     </div>
   ),
-};
+});
