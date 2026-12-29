@@ -6,7 +6,7 @@
 
 ## テンプレートから引き継いだ設定
 
-Dependabot と外部スキル（`skills-lock.json`）はテンプレート本体の運用向けの設定です。扱いと、
+Dependabot と外部スキル（`scripts/install-skills.sh`）はテンプレート本体の運用向けの設定です。扱いと、
 アプリを作るときの置換箇所・削除対象は `.agents/skills/template-maintenance/SKILL.md` に
 まとめてあります。アプリではその skill ごと削除して、この節も消してください。
 
@@ -47,7 +47,7 @@ Dependabot と外部スキル（`skills-lock.json`）はテンプレート本体
 ```
 .
 ├── .storybook/            # Storybook 設定（main.ts / preview.tsx）
-├── .agents/skills/        # skill（外部スキルは skills-lock.json から復元。.claude/skills はここへの symlink）
+├── .agents/skills/        # skill（外部スキルは scripts/install-skills.sh で復元。.claude/skills はここへの symlink）
 ├── src/
 │   ├── worker/            # Hono Worker（API routes）
 │   │   ├── index.ts       # Workers entrypoint（cloudflare.config.ts の worker.entrypoint）

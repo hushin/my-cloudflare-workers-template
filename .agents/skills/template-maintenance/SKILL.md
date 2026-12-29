@@ -1,6 +1,6 @@
 ---
 name: template-maintenance
-description: Use when maintaining this template repository itself rather than an app built from it — keeping add-on skill assets in sync with the example/d1-auth reference branch, running pnpm skills:check, rebasing example/* branches, managing skills-lock.json / external skills, Dependabot config, and deriving a new app from the template (what to rename and delete). Trigger when the user mentions テンプレート本体, 参照実装ブランチ, example/d1-auth, skills:check, assets がズレる, add-on skill の同期, アプリを作る, テンプレートから作る, or asks what to delete after creating an app from the template.
+description: Use when maintaining this template repository itself rather than an app built from it — keeping add-on skill assets in sync with the example/d1-auth reference branch, running pnpm skills:check, rebasing example/* branches, managing external skills (scripts/install-skills.sh / gh skill), Dependabot config, and deriving a new app from the template (what to rename and delete). Trigger when the user mentions テンプレート本体, 参照実装ブランチ, example/d1-auth, skills:check, assets がズレる, add-on skill の同期, アプリを作る, テンプレートから作る, or asks what to delete after creating an app from the template.
 ---
 
 # template-maintenance — テンプレート本体のメンテ
@@ -35,16 +35,15 @@ main を更新したら、手順書（`SKILL.md`）・`assets/`・参照実装�
 - 後段の skill が足す行など意図的な差分は `normalizers` で吸収する
 - CI には入れていない。手元で実行する
 
-## 外部スキル（skills-lock.json）
+## 外部スキル（`gh skill` + `scripts/install-skills.sh`）
 
 外部リポジトリ由来の skill（`cloudflare/skills`, `honojs/skills` など）は実体を追跡せず、
-`skills-lock.json` だけをコミットして `.agents/skills/` に復元する（`mise run setup` に含まれる
-`pnpm skills experimental_install`）。
+`scripts/install-skills.sh` に commit SHA を固定して `gh skill`（GitHub CLI v2.90.0 以上）で
+`.agents/skills/` に復元する（`mise run setup` に含まれる。`.claude/skills` はここへの symlink）。
 
-- 追加: `pnpm skills add <owner>/<repo> --skill <name> -a pi -y`
-- 削除: `pnpm skills remove <name> -y` / 更新: `pnpm skills update -p`
-- `-a pi` を付けると canonical な `.agents/skills/` だけに入る（`.claude/skills` はここへの symlink）
-- lock は commit を固定せず default branch の先端を取る。復元後に `skills-lock.json` に差分が出たら確認して commit する
+- 復元: `mise run skills:install`（`bash scripts/install-skills.sh`。同じ SHA で導入済みの skill はスキップ、`--force` で再取得）
+- 更新: `mise run skills:update`（`bash scripts/install-skills.sh --update`。各リポジトリの最新 HEAD SHA を取得してスクリプトを書き換え、再取得する。差分を確認して commit する）
+- 追加 / 削除: `scripts/install-skills.sh` の配列を編集して `mise run skills:install`（追加前に `gh skill preview <owner>/<repo> <name>` で中身を確認する。削除時は `.agents/skills/<name>` も消す）
 - リポジトリが保守する skill は `.gitignore` の許可リストで追跡する（足したら `!/.agents/skills/<name>/` も足す）
 
 ## Node の版
@@ -147,7 +146,7 @@ ruleset を変えるときは `.github/rulesets/main.json` を編集してスク
 - `.github/dependabot.yml` / `.github/workflows/dependabot-auto-merge.yml`
 - `example/*` ブランチ（origin）と `.wt/` の worktree
 - サンプル画面（`src/react-app/pages/example-todo/`。DB を入れるなら `add-d1-drizzle` 適用時に置き換わる）
-- 外部スキルが不要なら `skills-lock.json`、`skills` devDependency、`mise.toml` の復元行、
+- 外部スキルが不要なら `scripts/install-skills.sh`、`mise.toml` の復元行・`skills:*` タスク、
   `.gitignore` の Agent skills ブロック、`AGENTS.md` の「外部スキル」節
 
 作成後:
