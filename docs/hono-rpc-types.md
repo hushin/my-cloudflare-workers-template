@@ -6,22 +6,33 @@ Hono RPC クライアントでレスポンスを受け取る際、ローカル�
 
 代わりに `InferResponseType` を使い、Hono route のレスポンス型から直接型を導出する。
 
-### 使い方
+### レスポンスの取得: `parseResponse`
+
+RPC 呼び出しの結果を受け取る際は、`hono/client` の `parseResponse` を使う。
+
+```typescript
+import { parseResponse } from 'hono/client';
+import { client } from '@/react-app/shared/api';
+
+// 2xx なら JSON をパースして成功時の型だけで返す。4xx / 5xx なら DetailedError を throw する
+const items = await parseResponse(client.api.items.$get());
+```
+
+- `res.ok` が `false` のレスポンス（4xx / 5xx）で自動的に `DetailedError`（`statusCode` / `detail` を保持）を throw するため、TanStack Query の `queryFn` / `mutationFn` にそのまま渡せる
+- 戻り値の型は成功ステータス（2xx）のペイロード型だけに自動で絞られる（404 などのエラーレスポンス型とのユニオンにならず、`as` による narrow も不要）
+
+### 型だけ導出する: `InferResponseType`
+
+コンポーネントの props や MSW モックなどで型だけを取り出したい場合は `InferResponseType` を使う。
 
 ```typescript
 import type { InferResponseType } from 'hono/client';
-import { client } from '../client';
+import { client } from '@/react-app/shared/api';
 
 // GET /api/items の 200 レスポンスの型を導出
 type ItemsData = InferResponseType<typeof client.api.items.$get, 200>;
 // 配列の要素型が必要な場合
 type ItemData = ItemsData[number];
-
-// 使用例
-const [items, setItems] = useState<ItemsData>([]);
-const res = await client.api.items.$get();
-const data = await res.json();
-setItems(data); // キャスト不要
 ```
 
 ### 利点
@@ -35,7 +46,7 @@ setItems(data); // キャスト不要
 
 - route 内の `c.json()` が複数ある場合、`InferResponseType<T, 200>` の第2引数でステータスコードを指定して成功レスポンスだけ抽出する
 - route が method chain（`.get().post()`）で定義されていても正しく動作する
-- エラーレスポンスとのユニオン型になる場合は `as ItemsData` のような単一の型アサーションで narrow できる（`any`/`unknown` からのアサーションではないため lint 違反にならない）
+- `parseResponse` を使わず `res.json()` を直接呼ぶ場合は、`if (!res.ok)` で分岐したうえでエラーレスポンスとのユニオンを絞る必要がある
 
 ## ルート mount 時のパスはリテラルで書く
 
@@ -112,5 +123,6 @@ const postBodySchema = z.object({
 
 ### 注意点
 
-- zod v4 (`^4.4.3`) と `@hono/zod-validator@^0.8.0` の組み合わせで動作確認済み
+- Hono v5 では `c.req.json()` の戻り値型が `Promise<unknown>` になったため、手動パースより `zValidator` + `c.req.valid('json')` を使う方が型安全かつ簡潔
+- Hono v5（`5.0.6`）+ zod v4 + `@hono/zod-validator@^0.9.1` の組み合わせで動作確認済み
 - zod スキーマに `z.string().email()` などを使うと、バリデーションエラー時のレスポンスボディが自動生成される（`{ success: false, error: { issues: [...] } }` 形式）。フロントエンドでエラーメッセージを詳細に表示したい場合は対応が必要

@@ -3,7 +3,7 @@ import { Button } from '@/react-app/shared/ui';
 
 const stack = [
   { name: 'Cloudflare Workers', role: 'API とアセット配信' },
-  { name: 'Hono 4', role: 'ルーティングと RPC の型付け' },
+  { name: 'Hono 5', role: 'ルーティングと RPC の型付け' },
   { name: 'React 19 + Vite 8', role: 'SPA のビルド' },
   { name: 'TanStack Router / Query / Form', role: '画面遷移・データ取得・フォーム' },
   { name: 'shadcn/ui + Tailwind CSS v4', role: 'UI キットとテーマ' },

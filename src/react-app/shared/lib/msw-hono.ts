@@ -6,7 +6,7 @@
  * - handler が受け取る input（param / query / json）と、返す status / output は
  *   route 定義の zod スキーマと c.json() から導出される
  */
-import type { HonoBase } from 'hono/hono-base';
+import type { ExtractSchema } from 'hono/types';
 import { http, HttpResponse, type StrictRequest } from 'msw/http';
 import type { DefaultBodyType, JsonBodyType } from 'msw';
 import type { AppType } from '@/worker';
@@ -17,15 +17,7 @@ type Endpoint = {
   output: JsonBodyType;
 };
 
-type UnionToIntersection<U> = (U extends unknown ? (k: U) => void : never) extends (
-  k: infer I,
-) => void
-  ? I
-  : never;
-
-type SchemaOf<T> = T extends HonoBase<any, infer S, any> ? UnionToIntersection<S> : never;
-
-type AppSchema = SchemaOf<AppType>;
+type AppSchema = ExtractSchema<AppType>;
 
 type RoutePath = keyof AppSchema;
 
