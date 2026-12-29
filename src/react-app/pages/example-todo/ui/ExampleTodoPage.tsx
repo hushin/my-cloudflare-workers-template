@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
+import { type InferResponseType, parseResponse } from 'hono/client';
 import { useState } from 'react';
 import { client } from '@/react-app/shared/api';
 import { cn } from '@/react-app/shared/lib';
@@ -29,34 +29,28 @@ export function ExampleTodoPage() {
 
   const todosQuery = useQuery({
     queryKey: exampleTodoQueryKey,
-    queryFn: async () => {
-      const res = await client.api['example-todo'].$get();
-      return res.json();
-    },
+    queryFn: () => parseResponse(client.api['example-todo'].$get()),
   });
 
   const createMutation = useMutation({
-    mutationFn: async (title: string) => {
-      await client.api['example-todo'].$post({ json: { title } });
-    },
+    mutationFn: (title: string) =>
+      parseResponse(client.api['example-todo'].$post({ json: { title } })),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: exampleTodoQueryKey });
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, title }: { id: string; title: string }) => {
-      await client.api['example-todo'][':id'].$put({ param: { id }, json: { title } });
-    },
+    mutationFn: ({ id, title }: { id: string; title: string }) =>
+      parseResponse(client.api['example-todo'][':id'].$put({ param: { id }, json: { title } })),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: exampleTodoQueryKey });
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await client.api['example-todo'][':id'].$delete({ param: { id } });
-    },
+    mutationFn: (id: string) =>
+      parseResponse(client.api['example-todo'][':id'].$delete({ param: { id } })),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: exampleTodoQueryKey });
     },
