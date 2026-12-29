@@ -38,11 +38,11 @@ main を更新したら、手順書（`SKILL.md`）・`assets/`・参照実装�
 ## 外部スキル（`gh skill` + `scripts/install-skills.sh`）
 
 外部リポジトリ由来の skill（`cloudflare/skills`, `honojs/skills` など）は実体を追跡せず、
-`scripts/install-skills.sh` に commit SHA を固定して `gh skill`（GitHub CLI v2.90.0 以上）で
-`.agents/skills/` に復元する（`mise run setup` に含まれる。`.claude/skills` はここへの symlink）。
+`scripts/install-skills.sh` に列挙して `gh skill`（GitHub CLI v2.90.0 以上）で
+`.agents/skills/` に最新版を復元する（`mise run setup` に含まれる。`.claude/skills` はここへの symlink）。
 
-- 復元: `mise run skills:install`（`bash scripts/install-skills.sh`。同じ SHA で導入済みの skill はスキップ、`--force` で再取得）
-- 更新: `mise run skills:update`（`bash scripts/install-skills.sh --update`。各リポジトリの最新 HEAD SHA を取得してスクリプトを書き換え、再取得する。差分を確認して commit する）
+- 復元: `mise run skills:install`（`bash scripts/install-skills.sh`。導入済みの skill はスキップ、`--force` で再取得）
+- 更新: `mise run skills:update`（`bash scripts/install-skills.sh --update`。未導入を復元した上で `gh skill update --dir .agents/skills --all` で最新版へ更新）
 - 追加 / 削除: `scripts/install-skills.sh` の配列を編集して `mise run skills:install`（追加前に `gh skill preview <owner>/<repo> <name>` で中身を確認する。削除時は `.agents/skills/<name>` も消す）
 - リポジトリが保守する skill は `.gitignore` の許可リストで追跡する（足したら `!/.agents/skills/<name>/` も足す）
 

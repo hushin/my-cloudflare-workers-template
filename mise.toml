@@ -21,5 +21,5 @@ description = "Restore external Agent Skills into .agents/skills/ via gh skill"
 run = "bash scripts/install-skills.sh"
 
 [tasks."skills:update"]
-description = "Update pinned external Agent Skills revisions and reinstall via gh skill"
+description = "Update external Agent Skills to their latest versions via gh skill"
 run = "bash scripts/install-skills.sh --update"
