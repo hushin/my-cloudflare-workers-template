@@ -11,7 +11,15 @@ description = "Install dependencies, restore project skills, and set up git hook
 run = [
   "pnpm install",
   "pnpm cf-typegen",
-  "pnpm skills experimental_install",
+  "bash scripts/install-skills.sh",
   "pnpm exec playwright install chromium --with-deps",
   "lefthook install",
 ]
+
+[tasks."skills:install"]
+description = "Restore external Agent Skills into .agents/skills/ via gh skill"
+run = "bash scripts/install-skills.sh"
+
+[tasks."skills:update"]
+description = "Update external Agent Skills to their latest versions via gh skill"
+run = "bash scripts/install-skills.sh --update"

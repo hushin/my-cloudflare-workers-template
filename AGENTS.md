@@ -93,9 +93,10 @@ main は DB なし・認証なしの最小構成。必要になったら手で�
 
 ## 外部スキル
 
-外部リポジトリ由来の skill（`cloudflare`, `cf-cli`, `hono` など）は `skills-lock.json` に固定し、実体は `.agents/skills/` に復元する（`mise run setup` に含まれる）。
+外部リポジトリ由来の skill（`cloudflare`, `cf-cli`, `hono` など）は `scripts/install-skills.sh` に列挙し、`gh skill` で `.agents/skills/` に最新版を復元する（`mise run setup` に含まれる。GitHub CLI v2.90.0 以上が必要）。
 
-- 追加 / 削除 / 更新 → `pnpm skills add <owner>/<repo> --skill <name> -a pi -y` / `pnpm skills remove <name> -y` / `pnpm skills update -p`
+- 復元 / 更新 → `mise run skills:install` / `mise run skills:update`
+- 追加 / 削除 → `scripts/install-skills.sh` の配列を編集して `mise run skills:install`（削除時は `.agents/skills/<name>` も消す）。追加前に `gh skill preview <owner>/<repo> <name>` で中身を確認できる
 - リポジトリが保守する skill を足したら、`.gitignore` の許可リストに `!/.agents/skills/<name>/` も足す
 
 ## 参照

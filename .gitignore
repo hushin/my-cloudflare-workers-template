@@ -202,7 +202,7 @@ dist
 storybook-static
 
 ### Agent skills ###
-# 外部スキル（cloudflare/skills, honojs/skills など）の実体は skills-lock.json から復元する生成物なので追跡しない。
+# 外部スキル（cloudflare/skills, honojs/skills など）の実体は scripts/install-skills.sh から復元する生成物なので追跡しない。
 # リポジトリが保守するスキルだけを下の許可リストで残す（自前のスキルを足したら `!` の行も足す）。
 /.agents/skills/*
 !/.agents/skills/add-better-auth/
