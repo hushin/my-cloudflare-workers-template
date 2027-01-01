@@ -147,3 +147,38 @@
     cursor: pointer;
   }
 }
+
+@layer base {
+  /*
+   * 日本語組版のベース設定。
+   * 非対応ブラウザでは無視されるプログレッシブエンハンスメント。
+   * Tailwind の `@layer utilities` (`truncate` 等) で上書きできるよう `@layer base` に置く。
+   */
+  :where(:root) {
+    text-autospace: normal;
+    text-spacing-trim: trim-start;
+    line-break: strict;
+    overflow-wrap: anywhere;
+  }
+
+  :where(pre, code) {
+    text-autospace: no-autospace;
+    text-spacing-trim: space-all;
+  }
+
+  :where(time) {
+    text-autospace: no-autospace;
+  }
+
+  :where(
+    input:not([type='button' i], [type='submit' i], [type='reset' i]),
+    textarea,
+    [contenteditable]
+  ) {
+    text-autospace: no-autospace;
+  }
+
+  :where(h1, h2, h3, h4, h5, h6) {
+    text-wrap: balance;
+  }
+}
